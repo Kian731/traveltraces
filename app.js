@@ -851,7 +851,7 @@ function bindExpenseRolesEditor() {
   function render() {
     list.innerHTML = activeExpenseRoles.map(role => `<div class="expense-role-chip" data-id="${escapeHtml(role.id)}">
       <button type="button" aria-label="移除角色 ${escapeHtml(role.name)}" data-remove-role>×</button>
-      <input maxlength="40" aria-label="編輯角色名稱" value="${escapeHtml(role.name)}">
+      <input maxlength="40" size="6" aria-label="編輯角色名稱" value="${escapeHtml(role.name)}">
     </div>`).join('');
     for (const row of list.children) {
       const role = activeExpenseRoles.find(item => item.id === row.dataset.id);

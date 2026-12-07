@@ -312,7 +312,7 @@ input::placeholder, textarea::placeholder { color: #adb1ae; }
 .expense-role-edit-list { display: flex; flex-wrap: wrap; gap: 6px; }
 .expense-role-chip { display: inline-flex; align-items: center; min-width: 0; max-width: 100%; padding-right: 7px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-soft); }
 .expense-role-chip button { flex-shrink: 0; width: 44px; height: 44px; padding: 0; border: 0; border-radius: inherit; background: transparent; color: var(--danger); font-size: 21px; cursor: pointer; }
-.expense-role-chip input { width: 8rem; max-width: min(12rem, 55vw); min-width: 3ch; field-sizing: content; padding: 6px; border-color: transparent; background: transparent; font-size: 16px; }
+.expense-role-chip input { width: auto; max-width: min(12rem, 55vw); min-width: 3ch; field-sizing: content; padding: 6px; border-color: transparent; background: transparent; font-size: 16px; }
 .expense-role-add { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .expense-role-add input { width: min(100%, 13rem); font-size: 16px; }
 .expense-role-add .button { padding-inline: 10px; white-space: nowrap; }
