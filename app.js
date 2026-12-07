@@ -728,18 +728,18 @@ function expenseEditor(container, row, expanded = false) {
       ${field('quantity', '數量', row.quantity || '1', 'type="number" min="0" step="any" inputmode="decimal"')}
     </div>
     <div class="expense-payment-fields">
-      <label class="expense-field"><span>付款人</span><select data-field="paidBy"></select></label>
-      <label class="expense-field"><span>負擔方式</span><select data-expense-mode>
+      <label class="expense-field"><span>付款</span><select data-field="paidBy"></select></label>
+      <label class="expense-field"><span>方式</span><select data-expense-mode>
         <option value="payer">自行負擔</option>
         <option value="shared">共同平分</option>
         <option value="others">他人平分</option>
         <option value="individual">一人全額</option>
-        <option value="legacy">舊制人數</option>
+        <option value="legacy">平分</option>
       </select></label>
     </div>
-    <div class="expense-field" data-role-parties><span>分攤人</span><div><div class="expense-party-list" role="group" aria-label="分攤人"></div><p class="helper" data-party-hint></p></div></div>
+    <div class="expense-field" data-role-parties><span>分攤</span><div><div class="expense-party-list" role="group" aria-label="分攤"></div><p class="helper" data-party-hint></p></div></div>
     <label class="expense-field" data-individual-expense><span>全額負擔</span><select data-expense-beneficiary></select></label>
-    <div data-legacy-split>${field('split', '舊制人數', row.split || '', 'type="number" min="0" step="1" inputmode="numeric"')}</div>
+    <div data-legacy-split>${field('split', '平分', row.split || '', 'type="number" min="0" step="1" inputmode="numeric"')}</div>
     ${field('note', '備註', row.note || '', 'placeholder="選填"')}
   </div>`;
   const rail = wrapper.querySelector('.expense-category-rail');
