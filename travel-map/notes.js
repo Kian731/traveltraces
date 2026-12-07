@@ -104,7 +104,7 @@ function bindNotePhotos(row, initial = []) {
       else render('剪貼簿沒有圖片。請先複製照片，或使用「選取照片」。');
     } catch { render('瀏覽器無法讀取剪貼簿。可直接貼進備註，或使用「選取照片」。'); }
   });
-  row.querySelector('[data-toggle-note]').addEventListener('click', () => render());
+  row.querySelector('[data-toggle-note]')?.addEventListener('click', () => render());
   render();
 }
 
