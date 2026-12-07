@@ -306,7 +306,7 @@ function renderTrip(id) {
   const topActions = `<button class="button button-ghost" data-action="print-trip" data-id="${escapeHtml(trip.id)}">匯出 PDF</button><button class="button button-ghost" data-action="share-trip" data-id="${escapeHtml(trip.id)}">分享旅程</button>`;
   app.innerHTML = `${pageBack(topActions)}<section class="trip-hero"><div class="trip-hero-copy"><p class="eyebrow">Trip record</p><div class="record-row"><h1>${escapeHtml(trip.title)}</h1>${isRecordComplete(trip) ? '' : '<span class="record-state">待完成記錄</span>'}</div><p class="route-large">${escapeHtml(routeText(trip))}</p><div class="detail-grid"><div class="detail-date-row"><div><span>旅行日期</span><b>${formatDate(trip.start)}－${formatDate(trip.end)}</b></div><div><span>旅行天數</span><b>${tripDays(trip)}</b></div></div>${travelDetails}<div><span>同行</span><b>${escapeHtml(trip.companions || `${trip.people || 1} 人`)}</b></div><div><span>預算</span><b>${trip.budget ? escapeHtml(tripMoney(trip, trip.budget)) : '尚未設定'}</b></div><div class="detail-status"><span>狀態</span><b>${escapeHtml(trip.status || '規劃中')}</b></div></div></div><div class="trip-hero-image" role="img" aria-label="${escapeHtml(trip.country)}旅行風景" style="--trip-image:${escapeHtml(cssImageUrl(tripImage(trip)))};--fallback:${normalizeHex(destination.color, DEFAULT_THEME.accent)}"></div></section>
   <div class="trip-record-actions trip-content-tabs" role="tablist" aria-label="旅程內容"><button class="button active" type="button" role="tab" aria-selected="true" aria-controls="trip-itinerary" data-trip-tab="itinerary">每日行程</button><button class="button" type="button" role="tab" aria-selected="false" aria-controls="trip-map" data-trip-tab="map">旅程地圖</button><button class="button" type="button" role="tab" aria-selected="false" aria-controls="trip-expenses" data-trip-tab="expenses">旅行支出</button><button class="button" type="button" role="tab" aria-selected="false" aria-controls="trip-checklist" data-trip-tab="checklist">準備清單</button></div>
-  <div class="trip-tab-panels"><section class="section trip-tab-panel" id="trip-itinerary" data-trip-panel="itinerary" role="tabpanel"><div class="section-head"><div><p class="eyebrow">Itinerary</p><h2>每日行程</h2></div><div class="trip-itinerary-buttons"><button class="button button-soft" type="button" data-map-switch>旅程地圖</button><button class="button button-ghost" data-action="edit" data-id="${escapeHtml(trip.id)}" data-tab="itinerary">編輯</button></div></div>${trip.planDays.length ? `<div class="day-list">${trip.planDays.map(day => `<article class="day-card"><button class="day-date" type="button" data-toggle-trip-day aria-expanded="true"><span>${escapeHtml(formatDate(day.date, { month: 'short', day: 'numeric', weekday: 'short' }))}</span><span class="day-date-meta"><b>${day.items.length} 個行程</b><i aria-hidden="true">⌃</i></span></button><div class="day-items">${sortPlanItems(day.items).map(item => `<div class="timeline-item"><time>${escapeHtml(item.time || '未定')}</time><div><h3>${escapeHtml(item.activity || '未命名行程')}</h3><p class="transport preserve-lines">${escapeHtml(item.transport || '交通未定')}</p>${mapUrl(item.map) ? `<a href="${escapeHtml(mapUrl(item.map))}" target="_blank" rel="noopener">開啟地圖 ↗</a>` : ''}</div><div class="plan-note-view"><p class="preserve-lines">${linkifyText(item.note)}</p>${notePhotosMarkup(item.photos)}</div></div>`).join('')}</div></article>`).join('')}</div>` : emptyState('還沒有安排行程', '可以先記下最期待的一個地方。', false)}</section>
+  <div class="trip-tab-panels"><section class="section trip-tab-panel" id="trip-itinerary" data-trip-panel="itinerary" role="tabpanel"><div class="section-head"><div><p class="eyebrow">Itinerary</p><h2>每日行程</h2></div><div class="trip-itinerary-buttons"><button class="button button-soft" type="button" data-map-switch>旅程地圖</button><button class="button button-ghost" data-action="edit" data-id="${escapeHtml(trip.id)}" data-tab="itinerary">編輯</button></div></div>${trip.planDays.length ? `<div class="day-list">${trip.planDays.map(day => `<article class="day-card"><button class="day-date" type="button" data-toggle-trip-day aria-expanded="true"><span>${escapeHtml(formatDate(day.date, { month: 'short', day: 'numeric', weekday: 'short' }))}</span><span class="day-date-meta"><b>${day.items.length} 個行程</b><i aria-hidden="true">⌃</i></span></button><div class="day-items">${sortPlanItems(day.items).map(item => `<div class="timeline-item"><time>${escapeHtml(item.time || '未定')}</time><div><h3>${escapeHtml(item.activity || '未命名行程')}</h3><p class="transport preserve-lines">${escapeHtml(item.transport || '交通未定')}</p>${mapUrl(item.map) ? `<a href="${escapeHtml(mapUrl(item.map))}" target="_blank" rel="noopener">開啟地圖 ↗</a>` : ''}</div>${item.note || item.photos?.length ? `<div class="plan-note-view"><p class="preserve-lines">${linkifyText(item.note)}</p>${notePhotosMarkup(item.photos)}</div>` : ''}</div>`).join('')}</div></article>`).join('')}</div>` : emptyState('還沒有安排行程', '可以先記下最期待的一個地方。', false)}</section>
   <section class="section trip-tab-panel trip-map-panel" id="trip-map" data-trip-panel="map" role="tabpanel" hidden><div class="section-head"><h2>旅程地圖</h2><button class="button button-ghost" type="button" data-map-switch="itinerary">回每日行程</button></div><div data-trip-map></div></section>
   <section class="section trip-tab-panel" id="trip-expenses" data-trip-panel="expenses" role="tabpanel" hidden><div class="section-head"><div><p class="eyebrow">Expenses</p><h2>旅行支出</h2></div><button class="button button-ghost" data-action="edit" data-id="${escapeHtml(trip.id)}" data-tab="expenses">編輯</button></div>${expenseContent}</section>
   <section class="section trip-tab-panel" id="trip-checklist" data-trip-panel="checklist" role="tabpanel" hidden><div class="section-head"><div><p class="eyebrow">Checklist</p><h2>旅程準備清單</h2></div><button class="button button-ghost" data-action="edit" data-id="${escapeHtml(trip.id)}" data-tab="checklist">編輯</button></div><div class="check-progress"><span style="--progress:${checklistItems.length ? checked / checklistItems.length * 100 : 0}%"></span></div><p class="section-copy">已完成 ${checked}／${checklistItems.length} 項 · ${canQuickCheck ? '可直接勾選更新' : '旅程已結束，請由編輯旅程更新'}</p><div class="checklist-view ${canQuickCheck ? '' : 'locked'}">${trip.checklist.map((group, groupIndex) => `<article><h3>${escapeHtml(group.category)}</h3>${group.items.map((item, itemIndex) => `<label class="read-check"><input type="checkbox" data-quick-check data-trip-id="${escapeHtml(trip.id)}" data-group-index="${groupIndex}" data-item-index="${itemIndex}" ${item.checked ? 'checked' : ''} ${canQuickCheck ? '' : 'disabled'}><span>${escapeHtml(item.name)}</span></label>`).join('')}</article>`).join('')}</div></section></div>`;
@@ -428,14 +428,119 @@ function dayEditor(day = { date: '', items: [] }, collapsed = true) {
 
 function autoGrowTextarea(field) { field.style.height = 'auto'; field.style.height = `${Math.max(44, field.scrollHeight)}px`; }
 function refreshAutoGrow(root) { root.querySelectorAll('textarea[data-field]').forEach(autoGrowTextarea); }
-function reorderTimeEditors(container) { [...container.querySelectorAll('.time-editor')].sort((a, b) => String(a.querySelector('[data-field="time"]')?.value || '99:99').localeCompare(String(b.querySelector('[data-field="time"]')?.value || '99:99'), 'zh-TW', { numeric: true })).forEach(row => container.append(row)); }
+function reorderTimeEditors(container) {
+  const current = [...container.children];
+  const timeOf = row => row.querySelector('[data-field="time"]').value || '99:99';
+  const sorted = [...current].sort((a, b) => timeOf(a).localeCompare(timeOf(b)));
+  if (sorted.some((row, index) => row !== current[index])) sorted.forEach(row => container.append(row));
+}
+
+function planTimeWheel(label, maximum) {
+  const wheel = document.createElement('div');
+  wheel.className = 'plan-time-wheel';
+  wheel.tabIndex = 0;
+  wheel.setAttribute('role', 'spinbutton');
+  wheel.setAttribute('aria-label', label);
+  wheel.setAttribute('aria-valuemin', '0');
+  wheel.setAttribute('aria-valuemax', String(maximum));
+  for (let value = 0; value <= maximum; value++) {
+    const option = document.createElement('div');
+    option.className = 'plan-time-number';
+    option.dataset.value = value;
+    option.setAttribute('aria-hidden', 'true');
+    option.textContent = String(value).padStart(2, '0');
+    wheel.append(option);
+  }
+  const rowHeight = () => wheel.firstElementChild.offsetHeight || 44;
+  const read = () => Math.max(0, Math.min(maximum, Math.round(wheel.scrollTop / rowHeight())));
+  let active = -1;
+  function indicate(value) {
+    if (active === value) return;
+    wheel.children[active]?.classList.remove('is-current');
+    wheel.children[value].classList.add('is-current');
+    active = value;
+    wheel.setAttribute('aria-valuenow', String(value));
+    wheel.setAttribute('aria-valuetext', String(value).padStart(2, '0'));
+  }
+  function move(value) {
+    const next = Math.max(0, Math.min(maximum, value));
+    wheel.scrollTop = next * rowHeight();
+    indicate(next);
+  }
+  wheel.addEventListener('scroll', () => indicate(read()), { passive: true });
+  wheel.addEventListener('click', event => {
+    const option = event.target.closest('[data-value]');
+    if (option) move(Number(option.dataset.value));
+  });
+  wheel.addEventListener('keydown', event => {
+    const current = read();
+    const choices = { ArrowUp: current + 1, ArrowDown: current - 1, PageUp: current + 5, PageDown: current - 5, Home: 0, End: maximum };
+    if (!Object.hasOwn(choices, event.key)) return;
+    event.preventDefault();
+    move(choices[event.key]);
+  });
+  return { wheel, read, move };
+}
+
+function openPlanTimePicker(input, trigger) {
+  const picker = document.createElement('dialog');
+  picker.className = 'plan-time-picker';
+  picker.setAttribute('aria-labelledby', 'plan-time-picker-title');
+  picker.innerHTML = '<div class="modal-head"><h2 id="plan-time-picker-title">設定行程時間</h2></div><div class="plan-time-columns"><div><span>小時</span><div class="plan-time-track"></div></div><div><span>分鐘</span><div class="plan-time-track"></div></div></div><div class="modal-foot"><button class="button button-ghost" type="button" data-time-clear>清除時間</button><div class="modal-foot-right"><button class="button button-ghost" type="button" data-time-cancel autofocus>取消</button><button class="button button-primary" type="button" data-time-apply>確定</button></div></div>';
+  const hour = planTimeWheel('小時', 23);
+  const minute = planTimeWheel('分鐘', 59);
+  const tracks = picker.querySelectorAll('.plan-time-track');
+  tracks[0].append(hour.wheel);
+  tracks[1].append(minute.wheel);
+  let draft;
+  picker.querySelector('[data-time-cancel]').addEventListener('click', () => picker.close());
+  picker.querySelector('[data-time-clear]').addEventListener('click', () => { draft = ''; picker.close(); });
+  picker.querySelector('[data-time-apply]').addEventListener('click', () => {
+    draft = [hour.read(), minute.read()].map(value => String(value).padStart(2, '0')).join(':');
+    picker.close();
+  });
+  picker.addEventListener('close', () => {
+    picker.remove();
+    if (!input.isConnected) return;
+    if (draft !== undefined && draft !== input.value) {
+      input.value = draft;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    trigger.focus({ preventScroll: true });
+  });
+  document.body.append(picker);
+  picker.showModal();
+  const [startHour = 0, startMinute = 0] = input.value.split(':').map(Number);
+  hour.move(startHour);
+  minute.move(startMinute);
+}
+
+function bindPlanTimePicker(input) {
+  const nativeField = input.closest('label');
+  nativeField.classList.add('plan-time-native');
+  const mobileField = document.createElement('div');
+  mobileField.className = 'plan-time-mobile';
+  mobileField.innerHTML = '<span>時間</span><button class="button button-soft" type="button" aria-haspopup="dialog"></button>';
+  nativeField.after(mobileField);
+  const trigger = mobileField.querySelector('button');
+  function refresh() {
+    trigger.textContent = input.value || '選擇時間';
+    trigger.setAttribute('aria-label', '行程時間：' + (input.value || '未設定'));
+  }
+  refresh();
+  input.addEventListener('input', refresh);
+  trigger.addEventListener('click', () => openPlanTimePicker(input, trigger));
+}
 
 function timeEditor(container, item = {}, collapsed = false) {
   const hasNote = Boolean(item.note || item.photos?.length); const row = document.createElement('div'); row.className = `time-editor ${collapsed ? 'collapsed' : ''}`;
   row.innerHTML = `<div class="time-editor-head"><button class="time-summary" type="button" data-toggle-time aria-expanded="${collapsed ? 'false' : 'true'}"><span>${escapeHtml(item.time || '時間未定')}</span><b>${escapeHtml(item.activity || '未命名行程')}</b><i aria-hidden="true">⌃</i></button><div class="time-tools"><button class="button button-ghost" type="button" data-toggle-note>${hasNote ? '隱藏備註' : '備註 ＋'}</button><button class="icon-button" type="button" data-remove-time aria-label="刪除此時間點">×</button></div></div><div class="time-editor-body" ${collapsed ? 'hidden' : ''}><div class="time-main"><label>時間<input data-field="time" type="time" value="${escapeHtml(item.time || '')}"></label><label>行程<textarea rows="1" data-field="activity" placeholder="景點、餐廳或活動內容">${escapeHtml(item.activity || '')}</textarea></label><label>交通<textarea rows="1" data-field="transport" placeholder="步行、路線、班次或轉乘方式">${escapeHtml(item.transport || '')}</textarea></label><label>地圖連結<input data-field="map" type="url" placeholder="https://maps.google.com/..." value="${escapeHtml(item.map || '')}"></label></div><label class="time-note" ${hasNote ? '' : 'hidden'}>備註<textarea rows="1" data-field="note" placeholder="訂位資訊、提醒或備案">${escapeHtml(item.note || '')}</textarea></label></div>`;
   const updateSummary = () => { row.querySelector('.time-summary span').textContent = row.querySelector('[data-field="time"]').value || '時間未定'; row.querySelector('.time-summary b').textContent = row.querySelector('[data-field="activity"]').value.trim() || '未命名行程'; };
   row.querySelectorAll('[data-field="time"], [data-field="activity"]').forEach(input => input.addEventListener('input', updateSummary));
-  row.querySelector('[data-field="time"]').addEventListener('change', () => reorderTimeEditors(container));
+  const timeInput = row.querySelector('[data-field="time"]');
+  bindPlanTimePicker(timeInput);
+  timeInput.addEventListener('change', () => reorderTimeEditors(container));
   row.querySelectorAll('textarea[data-field]').forEach(field => field.addEventListener('input', () => autoGrowTextarea(field)));
   row.querySelector('[data-toggle-time]').addEventListener('click', () => { const body = row.querySelector('.time-editor-body'); body.hidden = !body.hidden; row.classList.toggle('collapsed', body.hidden); row.querySelector('[data-toggle-time]').setAttribute('aria-expanded', String(!body.hidden)); if (!body.hidden) requestAnimationFrame(() => refreshAutoGrow(row)); });
   row.querySelector('[data-toggle-note]').addEventListener('click', event => { const note = row.querySelector('.time-note'); note.hidden = !note.hidden; event.currentTarget.textContent = note.hidden ? '備註 ＋' : '隱藏備註'; if (!note.hidden) { const body = row.querySelector('.time-editor-body'); body.hidden = false; row.classList.remove('collapsed'); row.querySelector('[data-toggle-time]').setAttribute('aria-expanded', 'true'); requestAnimationFrame(() => { autoGrowTextarea(note.querySelector('textarea')); note.querySelector('textarea').focus(); }); } });
