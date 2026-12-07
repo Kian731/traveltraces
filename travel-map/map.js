@@ -100,25 +100,27 @@ function tripMapDays(trip) {
   });
 }
 
+function savedPlanCoordinates(row, input) {
+  const link = input.value.trim();
+  return link && link === input.defaultValue.trim() ? row.planCoordinates : '';
+}
+
 function updateLocationHint(row, tryShortLink = false) {
   const input = row.querySelector('[data-field="map"]');
-  const coords = row.querySelector('[data-field="coordinates"]');
   const status = row.querySelector('[data-location-hint]');
-  if (!input || !coords || !status) return;
   clearTimeout(locationHintTimers.get(row));
   const link = input.value.trim();
   const shortId = googleShortId(link);
-  const point = pointFromText(coords.value) || pointFromMapLink(link) || readShortPoint(shortId);
-  const fallback = '這個連結找不到可用的地標座標。可換一個地標連結，或在下方手動補座標。';
-  status.textContent = !link ? '沒有連結的行程不會出現在地圖。' : point ? '已定位，可在旅程地圖查看。'
+  const point = pointFromText(savedPlanCoordinates(row, input)) || pointFromMapLink(link) || readShortPoint(shortId);
+  const fallback = '無法在旅程地圖定位。仍可從行程開啟連結，或換用 Google Maps 的地標分享連結。';
+  status.textContent = !link ? '在 Google Maps 選擇地標後，貼上分享連結。支援短連結。' : point ? '已定位，可在旅程地圖查看。'
     : shortId ? '會自動辨識這個 Google Maps 短連結。' : fallback;
-  row.querySelector('[data-location-details]').hidden = !link;
   if (!tryShortLink || !shortId || point) return;
   status.textContent = navigator.onLine ? '正在辨識 Google Maps 地標…' : '連上網路後會嘗試辨識 Google Maps 地標。';
   locationHintTimers.set(row, setTimeout(async () => {
     if (!row.isConnected || link !== input.value.trim()) return;
     const resolved = await lookupShortPoint(shortId);
-    if (row.isConnected && link === input.value.trim() && !coords.value) {
+    if (row.isConnected && link === input.value.trim()) {
       status.textContent = resolved ? '已辨識 Google Maps 地標，可直接儲存。' : fallback;
     }
   }, 320));
@@ -378,7 +380,7 @@ function renderMapSelection(view) {
   warnings.replaceChildren();
   if (unresolved.length && !view.locating) {
     const message = document.createElement('p');
-    message.textContent = unresolved.length + ' 個行程有地圖連結，但找不到座標。請回到行程編輯補上。';
+    message.textContent = unresolved.length + ' 個行程無法定位。可到行程編輯換用 Google Maps 的地標分享連結。';
     warnings.append(message);
     const list = document.createElement('ul');
     for (const stop of unresolved) {

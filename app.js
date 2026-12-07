@@ -634,7 +634,18 @@ function bindPlanTimePicker(input) {
 
 function timeEditor(container, item = {}, collapsed = false) {
   const row = document.createElement('div'); row.className = `time-editor ${collapsed ? 'collapsed' : ''}`;
-  row.innerHTML = `<div class="time-editor-head"><button class="time-summary" type="button" data-toggle-time aria-expanded="${collapsed ? 'false' : 'true'}"><span>${escapeHtml(item.time || '時間未定')}</span><b>${escapeHtml(item.activity || '未命名行程')}</b><i aria-hidden="true">⌃</i></button><div class="time-tools"><button class="icon-button" type="button" data-remove-time aria-label="刪除此時間點">×</button></div></div><div class="time-editor-body" ${collapsed ? 'hidden' : ''}><div class="time-main"><label>時間<input data-field="time" type="time" value="${escapeHtml(item.time || '')}"></label><label>行程<textarea rows="1" data-field="activity" placeholder="景點、餐廳或活動內容">${escapeHtml(item.activity || '')}</textarea></label><label>交通<textarea rows="1" data-field="transport" placeholder="步行、路線、班次或轉乘方式">${escapeHtml(item.transport || '')}</textarea></label><label>地圖連結<input data-field="map" type="url" placeholder="https://maps.google.com/..." value="${escapeHtml(item.map || '')}"></label></div><label class="time-note">備註<textarea rows="1" data-field="note" placeholder="訂位資訊、提醒或備案">${escapeHtml(item.note || '')}</textarea></label></div>`;
+  row.innerHTML = `<div class="time-editor-head">
+    <button class="time-summary" type="button" data-toggle-time aria-expanded="${!collapsed}"><span>${escapeHtml(item.time || '時間未定')}</span><b>${escapeHtml(item.activity || '未命名行程')}</b></button>
+    <button class="icon-button editor-remove" type="button" data-remove-time aria-label="刪除此時間點">×</button>
+  </div><div class="time-editor-body" ${collapsed ? 'hidden' : ''}>
+    <div class="time-main">
+      <label>時間<input data-field="time" type="time" value="${escapeHtml(item.time || '')}"></label>
+      <label>行程<textarea rows="1" data-field="activity" placeholder="景點、餐廳或活動內容">${escapeHtml(item.activity || '')}</textarea></label>
+      <label>交通<textarea rows="1" data-field="transport" placeholder="步行、路線、班次或轉乘方式">${escapeHtml(item.transport || '')}</textarea></label>
+      <div class="plan-location"><label>Google Maps 地標連結（選填）<input data-field="map" type="url" placeholder="https://maps.app.goo.gl/…" value="${escapeHtml(item.map || '')}"></label><p class="helper" data-location-hint role="status"></p></div>
+    </div>
+    <label class="time-note">備註<textarea rows="1" data-field="note" placeholder="訂位資訊、提醒或備案">${escapeHtml(item.note || '')}</textarea></label>
+  </div>`;
   const updateSummary = () => { row.querySelector('.time-summary span').textContent = row.querySelector('[data-field="time"]').value || '時間未定'; row.querySelector('.time-summary b').textContent = row.querySelector('[data-field="activity"]').value.trim() || '未命名行程'; };
   row.querySelectorAll('[data-field="time"], [data-field="activity"]').forEach(input => input.addEventListener('input', updateSummary));
   const timeInput = row.querySelector('[data-field="time"]');
@@ -643,19 +654,13 @@ function timeEditor(container, item = {}, collapsed = false) {
   row.querySelectorAll('textarea[data-field]').forEach(field => field.addEventListener('input', () => autoGrowTextarea(field)));
   row.querySelector('[data-toggle-time]').addEventListener('click', () => { const body = row.querySelector('.time-editor-body'); body.hidden = !body.hidden; row.classList.toggle('collapsed', body.hidden); row.querySelector('[data-toggle-time]').setAttribute('aria-expanded', String(!body.hidden)); if (!body.hidden) requestAnimationFrame(() => refreshAutoGrow(row)); });
   row.planItemId = item.planId || '';
+  row.planCoordinates = item.coordinates || '';
   bindNotePhotos(row, item.photos);
   const mapField = row.querySelector('[data-field="map"]');
-  const geo = document.createElement('div');
-  geo.className = 'plan-location';
-  geo.innerHTML = '<p class="helper" data-location-hint role="status"></p><label data-location-details hidden>定位座標（選填）<input data-field="coordinates" type="text" autocomplete="off" placeholder="例如：22.1987, 113.5439"></label>';
-  mapField.closest('.time-main').after(geo);
-  const coordinates = geo.querySelector('input');
-  coordinates.value = item.coordinates || '';
   mapField.addEventListener('input', () => updateLocationHint(row, true));
   row.querySelector('[data-toggle-time]').addEventListener('click', () => {
     if (!row.querySelector('.time-editor-body').hidden) updateLocationHint(row, true);
   });
-  coordinates.addEventListener('input', () => updateLocationHint(row));
   updateLocationHint(row);
   row.querySelector('[data-remove-time]').addEventListener('click', async () => { const name = row.querySelector('[data-field="activity"]').value.trim() || row.querySelector('[data-field="time"]').value || '這個時間點'; if (!await confirmDeletion(`確定要刪除「${name}」嗎？`, '刪除行程時間點')) return; const day = row.closest('.day-editor'); row.remove(); if (day) updateDaySummary(day); }); container.append(row); if (!collapsed) requestAnimationFrame(() => refreshAutoGrow(row)); return row;
 }
@@ -710,7 +715,11 @@ function expenseEditor(container, row, expanded = false) {
   wrapper.className = 'expense-entry';
   const field = (name, label, value, attrs = '') => `<label class="expense-field"><span>${label}</span><input data-field="${name}" ${attrs} value="${escapeHtml(value)}"></label>`;
   const category = row.category || '其他';
-  wrapper.innerHTML = `<div class="expense-entry-head"><button class="drag-handle expense-drag" type="button" aria-label="拖曳調整支出順序">⠿</button><button class="expense-entry-summary" type="button" data-toggle-expense aria-expanded="${expanded}"><span><small data-expense-summary-category></small><strong data-expense-summary-item></strong></span><span><b data-expense-summary-total></b><small data-expense-summary-payer></small></span><span class="expense-entry-caret" aria-hidden="true">⌄</span></button></div>
+  wrapper.innerHTML = `<div class="expense-entry-head">
+    <button class="drag-handle expense-drag" type="button" aria-label="拖曳調整支出順序">⠿</button>
+    <button class="expense-entry-summary" type="button" data-toggle-expense aria-expanded="${expanded}"><span><small data-expense-summary-category></small><strong data-expense-summary-item></strong></span><span><b data-expense-summary-total></b><small data-expense-summary-payer></small></span></button>
+    <button class="icon-button editor-remove expense-remove" type="button" aria-label="刪除此筆支出">×</button>
+  </div>
   <div class="expense-edit-fields" ${expanded ? '' : 'hidden'}>
     <div class="expense-field"><span>分類</span><div class="expense-category-rail" role="group" aria-label="分類" tabindex="0"></div><input type="hidden" data-field="category" value="${escapeHtml(category)}"></div>
     ${field('item', '項目', row.item || '', 'placeholder="例如：機場接駁"')}
@@ -718,19 +727,20 @@ function expenseEditor(container, row, expanded = false) {
       ${field('price', '金額', row.price || '', 'type="number" min="0" step="any" inputmode="decimal"')}
       ${field('quantity', '數量', row.quantity || '1', 'type="number" min="0" step="any" inputmode="decimal"')}
     </div>
-    <label class="expense-field"><span>付款人</span><select data-field="paidBy"></select></label>
-    <label class="expense-field"><span>負擔方式</span><select data-expense-mode>
-      <option value="payer">付款人自行負擔</option>
-      <option value="shared">付款人與他人平分</option>
-      <option value="others">只由其他人平分</option>
-      <option value="individual">指定一人全額負擔</option>
-      <option value="legacy">舊制平分人數</option>
-    </select></label>
+    <div class="expense-payment-fields">
+      <label class="expense-field"><span>付款人</span><select data-field="paidBy"></select></label>
+      <label class="expense-field"><span>負擔方式</span><select data-expense-mode>
+        <option value="payer">自行負擔</option>
+        <option value="shared">共同平分</option>
+        <option value="others">他人平分</option>
+        <option value="individual">一人全額</option>
+        <option value="legacy">舊制人數</option>
+      </select></label>
+    </div>
     <div class="expense-field" data-role-parties><span>分攤人</span><div><div class="expense-party-list" role="group" aria-label="分攤人"></div><p class="helper" data-party-hint></p></div></div>
     <label class="expense-field" data-individual-expense><span>全額負擔</span><select data-expense-beneficiary></select></label>
     <div data-legacy-split>${field('split', '舊制人數', row.split || '', 'type="number" min="0" step="1" inputmode="numeric"')}</div>
     ${field('note', '備註', row.note || '', 'placeholder="選填"')}
-    <div class="expense-entry-actions"><button class="button button-danger expense-remove" type="button">刪除此筆</button></div>
   </div>`;
   const rail = wrapper.querySelector('.expense-category-rail');
   rail.innerHTML = activeExpenseCategories.map((name, index) => `<button type="button" class="expense-category-chip" style="--chip-color:${EXPENSE_COLORS[index % EXPENSE_COLORS.length]}" data-expense-category="${escapeHtml(name)}" aria-pressed="${name === category}">${escapeHtml(name)}</button>`).join('');
@@ -850,7 +860,7 @@ function bindExpenseRolesEditor() {
   const refresh = () => entries().forEach(entry => renderExpenseRoleFields(entry, readExpenseRoleDraft(entry)));
   function render() {
     list.innerHTML = activeExpenseRoles.map(role => `<div class="expense-role-chip" data-id="${escapeHtml(role.id)}">
-      <button type="button" aria-label="移除角色 ${escapeHtml(role.name)}" data-remove-role>×</button>
+      <button class="icon-button editor-remove" type="button" aria-label="移除角色 ${escapeHtml(role.name)}" data-remove-role>×</button>
       <input maxlength="40" size="6" aria-label="編輯角色名稱" value="${escapeHtml(role.name)}">
     </div>`).join('');
     for (const row of list.children) {
@@ -981,7 +991,7 @@ function openTripEditor(id = '', forcedCountry = '', initialTab = 'overview') {
   const domestic = trip.travelScope === 'domestic'; const routeOptions = domestic ? country.cities : data.settings.originAirports; const destinationOptions = domestic ? country.cities : country.airports;
   const body = `<form id="trip-form"><div class="editor-tabs" role="tablist"><button type="button" data-editor-tab="overview">基本資料</button><button type="button" data-editor-tab="expenses">旅行支出</button><button type="button" data-editor-tab="itinerary">每日行程</button><button type="button" data-editor-tab="checklist">準備清單</button></div><p id="record-completion-notice" class="completion-notice">待完成記錄：可先儲存，之後再補齊出發地、目的地與旅行日期。</p>
   <section class="editor-panel" data-panel="overview"><div class="form-grid">${formField('title', '旅程名稱', trip.title, 'text', 'required placeholder="例如：台南美食小旅行"')}<label>國家／地區<input name="country" list="country-list" value="${escapeHtml(trip.country)}" required placeholder="輸入或選擇國家">${datalist('country-list', countries)}</label><label class="full">旅遊類型<select name="travelScope"><option value="international" ${domestic ? '' : 'selected'}>國外旅遊</option><option value="domestic" ${domestic ? 'selected' : ''}>國內旅遊</option></select></label><div class="form-pair full route-fields"><label><span class="origin-label">${domestic ? '出發地' : '出發機場'}</span><input name="origin" list="origin-list" value="${escapeHtml(trip.origin)}" placeholder="${domestic ? '輸入城市、車站或地點' : '機場代碼或名稱'}">${datalist('origin-list', routeOptions)}</label><label><span class="destination-label">${domestic ? '旅遊目的地' : '目的地機場'}</span><input name="destination" list="destination-list" value="${escapeHtml(trip.destination)}" placeholder="${domestic ? '輸入城市、車站或地點' : '依國家搜尋機場'}">${datalist('destination-list', destinationOptions)}</label></div>${formField('start', '開始日期與時間', trip.start, 'datetime-local')}${formField('end', '結束日期與時間', trip.end, 'datetime-local')}<div class="international-flight-fields full" ${domestic ? 'hidden' : ''}><div class="form-pair"><label>出國航空公司<input name="airline" list="airline-list" value="${escapeHtml(trip.airline)}" placeholder="搜尋航空公司">${datalist('airline-list', airlines)}</label>${formField('flight', '出國航班編號', trip.flight)}</div><label class="inline-check"><input name="sameReturnAirline" type="checkbox" ${trip.sameReturnAirline ? 'checked' : ''}><span>回國航班同出國航空公司</span></label><div class="form-pair return-flight-pair"><label class="return-airline-field" ${trip.sameReturnAirline ? 'hidden' : ''}>回國航空公司<input name="returnAirline" list="airline-list" value="${escapeHtml(trip.returnAirline)}" placeholder="輸入或搜尋航空公司"></label>${formField('returnFlight', '回國航班編號', trip.returnFlight)}</div></div><div class="form-pair full domestic-transport-fields" ${domestic ? '' : 'hidden'}><label>主要交通方式<select name="domesticTransport"><option value="">請選擇</option>${DOMESTIC_TRANSPORTS.map(item => `<option ${item === trip.domesticTransport ? 'selected' : ''}>${item}</option>`).join('')}</select></label>${formField('transportDetail', '班次／車次（選填）', trip.transportDetail, 'text', 'placeholder="例如：高鐵 813、台鐵 112 次"')}</div><div class="form-pair people-pair full">${formField('people', '人數', trip.people, 'number', 'min="1"')}${formField('companions', '同行旅伴', trip.companions, 'text', 'placeholder="以頓號分隔"')}</div><div class="form-pair budget-pair full"><label>預算幣別<input name="budgetCurrency" list="currency-list" value="${escapeHtml(trip.budgetCurrency)}" placeholder="例如 TWD、JPY">${datalist('currency-list', ['TWD', 'JPY', 'KRW', 'USD', 'MYR', 'THB', 'HKD', 'CNY', 'SGD', 'EUR', 'GBP', 'AUD'])}</label>${formField('budget', '預算金額', trip.budget, 'number', 'min="0"')}</div>${formField('status', '狀態', trip.status, 'text', 'placeholder="例如：規劃中、已確認"')}<div class="full cover-uploader"><span class="field-label">旅程封面圖片</span><input name="coverImage" type="hidden" value="${escapeHtml(trip.coverImage)}"><div class="cover-upload-row"><div class="cover-preview" style="--preview:${escapeHtml(cssImageUrl(tripImage(trip)))};--fallback:${normalizeHex(country.color, DEFAULT_THEME.accent)}" role="img" aria-label="旅程封面預覽"></div><div><label class="button button-soft upload-button">上載圖片<input id="cover-upload" type="file" accept="image/jpeg,image/png,image/webp" hidden></label><button class="button button-ghost" type="button" data-remove-cover>使用國家圖片</button><p class="helper">圖片會壓縮後保存在這個瀏覽器，建議小於 10MB。</p></div></div></div><div class="full"><span class="field-label">城市（可複選）</span><div class="city-add"><input id="custom-city-input" type="text" placeholder="輸入城市後按 Enter"><button class="button button-soft" type="button" data-add-city>＋ 新增城市</button></div><div class="city-chips" id="city-chips"></div></div></div></section>
-  <section class="editor-panel" data-panel="expenses" hidden><div class="panel-intro"><div><h3>旅行支出</h3><p>每筆可分別設定付款人與費用由誰負擔。</p></div></div><section id="expense-roles-editor"><h4>支出角色</h4><div class="expense-role-edit-list"></div><div class="expense-role-add"><input data-new-expense-role aria-label="新增角色名稱" maxlength="40" placeholder="輸入旅伴名稱"><button class="button button-soft" type="button" data-add-expense-role>＋ 新增角色</button></div><p class="helper" role="status"></p></section><div id="expense-day-entries"></div></section>
+  <section class="editor-panel" data-panel="expenses" hidden><div class="panel-intro"><div><h3>旅行支出</h3><p>每筆可分別設定付款人與費用由誰負擔。</p></div></div><section id="expense-roles-editor"><h4>支出角色</h4><div class="expense-role-add"><input data-new-expense-role aria-label="新增角色名稱" maxlength="40" placeholder="輸入旅伴名稱"><button class="button button-soft" type="button" data-add-expense-role>＋ 新增角色</button></div><div class="expense-role-edit-list"></div><p class="helper" role="status"></p></section><div id="expense-day-entries"></div></section>
   <section class="editor-panel" data-panel="itinerary" hidden><div class="panel-intro"><div><h3>每日行程</h3><p>旅行日期會依開始與結束日期自動建立，點擊日期即可展開填寫。</p></div></div><div id="day-entries"></div></section>
   <section class="editor-panel" data-panel="checklist" hidden><div class="panel-intro"><div><h3>旅程準備清單</h3><p>勾選已完成項目，也可以為這趟旅程新增專屬物品。</p></div></div><div id="checklist-entries"></div></section></form>`;
   const footer = `<div class="modal-foot">${existing ? '<button class="button button-danger" type="button" data-delete>刪除旅程</button>' : ''}<div class="modal-foot-right"><button class="button button-ghost" type="button" data-cancel>取消</button><button class="button button-primary" type="submit" form="trip-form">儲存旅程</button></div></div>`;
@@ -1032,8 +1042,8 @@ function gatherPlanDays() {
     items: sortPlanItems([...day.querySelectorAll('.time-editor')].map(row => {
       const fields = Object.fromEntries([...row.querySelectorAll('[data-field]')].map(input => [input.dataset.field, input.value.trim()]));
       const photos = validNotePhotos(row.notePhotos);
-      if (!fields.map) fields.coordinates = '';
-      return Object.values(fields).some(Boolean) || photos.length ? { ...fields, photos, planId: row.planItemId || '' } : null;
+      const coordinates = savedPlanCoordinates(row, row.querySelector('[data-field="map"]'));
+      return Object.values(fields).some(Boolean) || photos.length ? { ...fields, coordinates, photos, planId: row.planItemId || '' } : null;
     }).filter(Boolean)),
   })).filter(day => day.items.length);
 }
