@@ -342,11 +342,10 @@ function expenseLedgerMarkup(trip, ledger) {
   if (!ledger.roleCount) return '';
   const amount = units => escapeHtml(tripMoney(trip, units / ledger.factor));
   const roleName = id => escapeHtml(ledger.totals.get(id).name);
-  const totals = [...ledger.totals.values()].map(role => {
-    const balance = role.paid - role.share;
-    const label = balance > 0 ? '淨應收' : balance < 0 ? '淨應付' : '淨額';
-    return '<li class="expense-role-total"><strong>' + escapeHtml(role.name) + '</strong><dl><div><dt>已支付</dt><dd>' + amount(role.paid) + '</dd></div><div><dt>實際負擔</dt><dd>' + amount(role.share) + '</dd></div><div><dt>' + label + '</dt><dd>' + amount(Math.abs(balance)) + '</dd></div></dl></li>';
-  }).join('');
+  const totals = [...ledger.totals.values()].map(role => `<li class="expense-role-total">
+    <strong>${escapeHtml(role.name)}</strong>
+    <dl><div><dt>已支付</dt><dd>${amount(role.paid)}</dd></div><div><dt>實際負擔</dt><dd>${amount(role.share)}</dd></div></dl>
+  </li>`).join('');
   const transfers = ledger.transfers.map(({ from, to, units }) => '<li><span><strong>' + roleName(from) + '</strong> 付給 <strong>' + roleName(to) + '</strong></span><strong>' + amount(units) + '</strong></li>').join('');
   return '<section class="expense-ledger"><h3>分攤結算</h3><p class="helper">同兩人互相代墊的金額會抵銷。以下是應轉帳金額。</p>' +
     (transfers ? '<ul class="expense-transfers">' + transfers + '</ul>' : '<p>目前無需轉帳。</p>') +
@@ -360,16 +359,24 @@ function expenseChartMarkup(trip, gross, personal, roleCount) {
   const segments = entries.map(([, amount], index) => { const start = cursor; cursor += gross ? amount / gross * 100 : 0; return `${EXPENSE_COLORS[index % EXPENSE_COLORS.length]} ${start.toFixed(2)}% ${cursor.toFixed(2)}%`; });
   const chart = segments.length ? `conic-gradient(${segments.join(',')})` : 'conic-gradient(#e4e6e1 0 100%)';
   const budget = Number(trip.budget) || 0; const balance = budget - personal;
-  return `<div class="expense-summary"><div class="expense-chart" style="--expense-chart:${chart}" role="img" aria-label="支出分類比例圓形圖"><div><strong>${escapeHtml(tripMoney(trip, gross))}</strong><span>總支出</span></div></div><div class="expense-legend">${entries.map(([category, amount], index) => `<div><i style="--legend-color:${EXPENSE_COLORS[index % EXPENSE_COLORS.length]}"></i><span>${escapeHtml(category)}</span><b>${escapeHtml(tripMoney(trip, amount))}</b><small>${gross ? Math.round(amount / gross * 100) : 0}%</small></div>`).join('')}</div><div class="expense-budget"><span>預算</span><strong>${budget ? escapeHtml(tripMoney(trip, budget)) : '尚未設定'}</strong>${budget ? `<small class="${balance < 0 ? 'over' : ''}">${balance < 0 ? `超出 ${escapeHtml(tripMoney(trip, Math.abs(balance)))}` : `剩餘 ${escapeHtml(tripMoney(trip, balance))}`}</small>` : ''}<span>${roleCount ? '我的分攤' : '個人實付'}</span><strong>${escapeHtml(tripMoney(trip, personal))}</strong></div></div>`;
+  const personalLabel = roleCount ? '我的負擔' : '個人實付';
+  const personalHint = roleCount ? '<small class="expense-budget-note">自己在各筆支出應負擔的金額，包含舊制記錄。</small>' : '';
+  return `<div class="expense-summary"><div class="expense-chart" style="--expense-chart:${chart}" role="img" aria-label="支出分類比例圓形圖"><div><strong>${escapeHtml(tripMoney(trip, gross))}</strong><span>總支出</span></div></div><div class="expense-legend">${entries.map(([category, amount], index) => `<div><i style="--legend-color:${EXPENSE_COLORS[index % EXPENSE_COLORS.length]}"></i><span>${escapeHtml(category)}</span><b>${escapeHtml(tripMoney(trip, amount))}</b><small>${gross ? Math.round(amount / gross * 100) : 0}%</small></div>`).join('')}</div><div class="expense-budget"><span>預算</span><strong>${budget ? escapeHtml(tripMoney(trip, budget)) : '尚未設定'}</strong>${budget ? `<small class="${balance < 0 ? 'over' : ''}">${balance < 0 ? `超出 ${escapeHtml(tripMoney(trip, Math.abs(balance)))}` : `剩餘 ${escapeHtml(tripMoney(trip, balance))}`}</small>` : ''}<span>${personalLabel}</span><strong>${escapeHtml(tripMoney(trip, personal))}</strong>${personalHint}</div></div>`;
 }
 
 function expenseListMarkup(trip) {
   const sorted = [...trip.expenses].sort((a, b) => (a.date || '9999-99-99').localeCompare(b.date || '9999-99-99'));
   const groups = new Map(); sorted.forEach(row => { const date = row.date || ''; if (!groups.has(date)) groups.set(date, []); groups.get(date).push(row); });
   const names = new Map(expenseRoleList(trip.expenseRoles || []).map(role => [role.id, role.name]));
-  return [...groups].map(([date, rows]) => `<section class="expense-date-group"><h3>${date ? escapeHtml(formatDate(date, { year: 'numeric', month: 'short', day: 'numeric', weekday: 'short' })) : '日期未設定'}</h3><div class="table-card"><div class="expense-display-head"><span>分類／項目</span><div class="expense-numbers-head"><span>單價／付款</span><span>數量</span><span>分攤</span></div><span>備註</span></div>${rows.map(row => {
+  return [...groups].map(([date, rows]) => `<section class="expense-date-group"><h3>${date ? escapeHtml(formatDate(date, { year: 'numeric', month: 'short', day: 'numeric', weekday: 'short' })) : '日期未設定'}</h3><div class="table-card"><div class="expense-display-head"><span>分類／項目</span><div class="expense-numbers-head"><span>單價／付款</span><span>數量</span><span>費用負擔</span></div><span>備註</span></div>${rows.map(row => {
     const payer = names.get(row.paidBy);
-    const split = payer ? (row.splitWith.length ? row.splitWith.map(id => names.get(id)).join('、') : '付款人自付') : Number(row.split) > 1 ? row.split + ' 人' : '—';
+    let split = Number(row.split) > 1 ? row.split + ' 人' : '—';
+    if (payer) {
+      const parties = row.splitWith;
+      split = !parties.length || (parties.length === 1 && parties[0] === row.paidBy) ? '付款人自付'
+        : parties.length === 1 ? names.get(parties[0]) + '全額'
+        : parties.map(id => names.get(id)).join('、');
+    }
     const detail = payer ? '<small>付款：' + escapeHtml(payer) + '</small>' : Number(row.split) > 1 ? '<small>個人 ' + escapeHtml(tripMoney(trip, personalExpense(row))) + '</small>' : '';
     return `<div class="expense-display-row"><strong><small class="expense-category-badge">${escapeHtml(row.category || '其他')}</small>${escapeHtml(row.item)}</strong><div class="expense-numbers"><span>${escapeHtml(tripMoney(trip, row.price))}${detail}</span><span>${escapeHtml(row.quantity)}</span><span class="expense-split-view">${escapeHtml(split)}</span></div><span class="expense-note preserve-lines">${linkifyText(row.note || '—')}</span></div>`;
   }).join('')}</div></section>`).join('');
@@ -504,11 +511,11 @@ function syncTripDayEditors(seedDays) {
   const liveDays = gatherPlanDays(); if (seedDays) activePlanDraft = clone(seedDays); else if (liveDays.length) activePlanDraft = clone(liveDays);
   const current = seedDays || (liveDays.length ? liveDays : activePlanDraft); const byDate = new Map(current.map(day => [day.date, day])); const dates = tripDateRange(); container.innerHTML = '';
   if (!dates.length) { container.innerHTML = '<p class="helper itinerary-date-hint">請先到「基本資料」設定開始與結束日期。</p>'; return; }
-  dates.forEach(date => dayEditor(byDate.get(date) || { date, items: [] }, true));
+  dates.forEach(date => dayEditor(byDate.get(date) || { date, items: [] }));
 }
 function ensureInitialDay() { if (!modalContent.querySelector('#day-entries .day-editor')) syncTripDayEditors(); }
 
-function dayEditor(day = { date: '', items: [] }, collapsed = true) {
+function dayEditor(day, collapsed = false) {
   const selectedDate = day.date; if (!selectedDate) return;
   const wrapper = document.createElement('section'); wrapper.className = `day-editor ${collapsed ? 'collapsed' : ''}`; wrapper.innerHTML = `<input class="day-input" type="hidden" value="${escapeHtml(selectedDate)}"><div class="day-editor-head"><button class="day-summary" type="button" data-toggle-day aria-expanded="${collapsed ? 'false' : 'true'}"><strong>${escapeHtml(planDateLabel(selectedDate))}</strong><span data-day-count>0 個時間點</span><i aria-hidden="true">⌃</i></button></div><div class="day-editor-body" ${collapsed ? 'hidden' : ''}><div class="time-list"></div><button class="button button-soft append-button" type="button" data-add-time>＋ 新增時間點</button></div>`;
   const list = wrapper.querySelector('.time-list');
@@ -670,7 +677,7 @@ function expenseDayEditor(date, expenses = []) {
   expenses.forEach(expense => expenseEditor(list, expense));
   enablePointerSort(list, '.expense-entry', '.expense-drag');
   wrapper.querySelector('[data-add-expense]').addEventListener('click', () => {
-    const row = expenseEditor(list, { paidBy: 'self', splitWith: ['self'] }, true);
+    const row = expenseEditor(list, { paidBy: 'self' }, true);
     updateExpenseDaySummary(wrapper);
     row.querySelector('[data-field="item"]').focus({ preventScroll: true });
     row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -707,10 +714,20 @@ function expenseEditor(container, row, expanded = false) {
   <div class="expense-edit-fields" ${expanded ? '' : 'hidden'}>
     <div class="expense-field"><span>分類</span><div class="expense-category-rail" role="group" aria-label="分類" tabindex="0"></div><input type="hidden" data-field="category" value="${escapeHtml(category)}"></div>
     ${field('item', '項目', row.item || '', 'placeholder="例如：機場接駁"')}
-    ${field('price', '金額', row.price || '', 'type="number" min="0" step="any" inputmode="decimal"')}
-    ${field('quantity', '數量', row.quantity || '1', 'type="number" min="0" step="any" inputmode="decimal"')}
+    <div class="expense-amount-fields">
+      ${field('price', '金額', row.price || '', 'type="number" min="0" step="any" inputmode="decimal"')}
+      ${field('quantity', '數量', row.quantity || '1', 'type="number" min="0" step="any" inputmode="decimal"')}
+    </div>
     <label class="expense-field"><span>付款人</span><select data-field="paidBy"></select></label>
-    <div class="expense-field" data-role-parties><span>分攤人</span><div><div class="expense-party-list" role="group" aria-label="分攤人"></div><p class="helper">勾選要等分的人。未勾選時，由付款人自付。</p></div></div>
+    <label class="expense-field"><span>負擔方式</span><select data-expense-mode>
+      <option value="payer">付款人自行負擔</option>
+      <option value="shared">付款人與他人平分</option>
+      <option value="others">只由其他人平分</option>
+      <option value="individual">指定一人全額負擔</option>
+      <option value="legacy">舊制平分人數</option>
+    </select></label>
+    <div class="expense-field" data-role-parties><span>分攤人</span><div><div class="expense-party-list" role="group" aria-label="分攤人"></div><p class="helper" data-party-hint></p></div></div>
+    <label class="expense-field" data-individual-expense><span>全額負擔</span><select data-expense-beneficiary></select></label>
     <div data-legacy-split>${field('split', '舊制人數', row.split || '', 'type="number" min="0" step="1" inputmode="numeric"')}</div>
     ${field('note', '備註', row.note || '', 'placeholder="選填"')}
     <div class="expense-entry-actions"><button class="button button-danger expense-remove" type="button">刪除此筆</button></div>
@@ -735,13 +752,9 @@ function expenseEditor(container, row, expanded = false) {
     }
   });
   wrapper.addEventListener('input', () => updateExpenseEntrySummary(wrapper));
-  wrapper.querySelector('[data-field="paidBy"]').addEventListener('change', event => {
-    const selection = expenseRoleSelection(wrapper);
-    const previous = event.target.dataset.previous;
-    if (!selection.paidBy) selection.splitWith = [];
-    else if (!previous || !selection.splitWith.length || (selection.splitWith.length === 1 && selection.splitWith[0] === previous)) selection.splitWith = [selection.paidBy];
-    renderExpenseRoleFields(wrapper, selection);
-  });
+  const refreshRoles = () => renderExpenseRoleFields(wrapper, readExpenseRoleDraft(wrapper));
+  wrapper.querySelector('[data-field="paidBy"]').addEventListener('change', refreshRoles);
+  wrapper.querySelector('[data-expense-mode]').addEventListener('change', refreshRoles);
   wrapper.querySelector('.expense-remove').addEventListener('click', async () => {
     const name = wrapper.querySelector('[data-field="item"]').value.trim() || '這筆支出';
     if (!await confirmDeletion('確定要刪除「' + name + '」嗎？', '刪除支出項目')) return;
@@ -750,27 +763,58 @@ function expenseEditor(container, row, expanded = false) {
     if (day) updateExpenseDaySummary(day);
   });
   container.append(wrapper);
-  renderExpenseRoleFields(wrapper, { paidBy: row.paidBy || '', splitWith: row.splitWith || [] });
+  const otherParties = (row.splitWith || []).filter(id => id !== row.paidBy);
+  const includesPayer = row.splitWith?.includes(row.paidBy);
+  const mode = !row.paidBy ? 'legacy'
+    : !otherParties.length ? 'payer'
+    : includesPayer ? 'shared'
+    : otherParties.length === 1 ? 'individual' : 'others';
+  renderExpenseRoleFields(wrapper, row.roleDraft || { payer: row.paidBy || 'self', mode, parties: otherParties, beneficiary: otherParties.length === 1 ? otherParties[0] : '' });
   return wrapper;
 }
 
-function expenseRoleSelection(entry) {
+function readExpenseRoleDraft(entry) {
   return {
-    paidBy: entry.querySelector('[data-field="paidBy"]').value,
-    splitWith: [...entry.querySelectorAll('[data-expense-party]:checked')].map(input => input.value),
+    payer: entry.querySelector('[data-field="paidBy"]').value,
+    mode: entry.querySelector('[data-expense-mode]').value,
+    parties: [...entry.querySelectorAll('[data-expense-party]:checked')].map(input => input.value),
+    beneficiary: entry.querySelector('[data-expense-beneficiary]').value,
   };
 }
 
-function renderExpenseRoleFields(entry, { paidBy, splitWith }) {
+function expenseRoleSelection({ payer, mode, parties, beneficiary }) {
+  if (mode === 'legacy') return { paidBy: '', splitWith: [] };
+  let splitWith = [payer];
+  if (mode === 'shared') splitWith.push(...parties);
+  if (mode === 'others') splitWith = parties;
+  if (mode === 'individual' && beneficiary) splitWith = [beneficiary];
+  return { paidBy: payer, splitWith };
+}
+
+function renderExpenseRoleFields(entry, draft) {
   const roles = expenseRoleList(activeExpenseRoles);
   const payer = entry.querySelector('[data-field="paidBy"]');
-  payer.replaceChildren(new Option('未設定（舊制）', ''), ...roles.map(role => new Option(role.name, role.id)));
-  payer.value = roles.some(role => role.id === paidBy) ? paidBy : '';
-  payer.dataset.previous = payer.value;
-  entry.querySelector('[data-legacy-split]').hidden = Boolean(payer.value);
-  entry.querySelector('[data-field="split"]').disabled = Boolean(payer.value);
-  entry.querySelector('[data-role-parties]').hidden = !payer.value;
-  entry.querySelector('.expense-party-list').innerHTML = roles.map(role => `<label><input type="checkbox" data-expense-party value="${escapeHtml(role.id)}" ${splitWith.includes(role.id) ? 'checked' : ''}><span>${escapeHtml(role.name)}</span></label>`).join('');
+  payer.replaceChildren(...roles.map(role => new Option(role.name, role.id)));
+  payer.value = roles.some(role => role.id === draft.payer) ? draft.payer : 'self';
+  const others = roles.filter(role => role.id !== payer.value);
+  const mode = entry.querySelector('[data-expense-mode]');
+  mode.value = draft.mode;
+  for (const option of mode.options) {
+    if (['shared', 'others', 'individual'].includes(option.value)) option.disabled = !others.length;
+  }
+  if ((mode.value === 'individual' && draft.beneficiary === payer.value) || mode.selectedOptions[0]?.disabled) mode.value = 'payer';
+  const legacy = mode.value === 'legacy';
+  const shared = mode.value === 'shared' || mode.value === 'others';
+  payer.closest('label').hidden = legacy;
+  entry.querySelector('[data-legacy-split]').hidden = !legacy;
+  entry.querySelector('[data-field="split"]').disabled = !legacy;
+  entry.querySelector('[data-role-parties]').hidden = !shared;
+  entry.querySelector('[data-party-hint]').textContent = mode.value === 'shared' ? '付款人已計入，請勾選一起平分的人。' : '選擇要平分的人，付款人只代墊。';
+  entry.querySelector('.expense-party-list').innerHTML = others.map(role => `<label><input type="checkbox" data-expense-party value="${escapeHtml(role.id)}" ${draft.parties.includes(role.id) ? 'checked' : ''}><span>${escapeHtml(role.name)}</span></label>`).join('');
+  const beneficiary = entry.querySelector('[data-expense-beneficiary]');
+  entry.querySelector('[data-individual-expense]').hidden = mode.value !== 'individual';
+  beneficiary.replaceChildren(new Option('選擇全額負擔的人', ''), ...others.map(role => new Option(role.name, role.id)));
+  beneficiary.value = others.some(role => role.id === draft.beneficiary) ? draft.beneficiary : '';
   updateExpenseEntrySummary(entry);
 }
 
@@ -783,9 +827,17 @@ function updateExpenseEntrySummary(entry) {
   entry.querySelector('[data-expense-summary-item]').textContent = field('item').trim() || '未命名支出';
   const currency = modalContent.querySelector('[name="budgetCurrency"]').value;
   entry.querySelector('[data-expense-summary-total]').textContent = field('price') ? tripMoney({ budgetCurrency: currency }, expenseAmount({ price: field('price'), quantity: field('quantity') })) : '—';
-  const { paidBy, splitWith } = expenseRoleSelection(entry);
-  const payer = expenseRoleList(activeExpenseRoles).find(role => role.id === paidBy);
-  entry.querySelector('[data-expense-summary-payer]').textContent = payer ? payer.name + '付款' + (splitWith.length > 1 ? '・' + splitWith.length + ' 人分攤' : '') : field('split') ? field('split') + ' 人（舊制）' : '';
+  const draft = readExpenseRoleDraft(entry);
+  const { paidBy, splitWith } = expenseRoleSelection(draft);
+  const roles = expenseRoleList(activeExpenseRoles);
+  const payer = roles.find(role => role.id === paidBy);
+  const beneficiary = splitWith.length === 1 && splitWith[0] !== paidBy ? roles.find(role => role.id === splitWith[0]) : null;
+  const allocation = beneficiary ? '・' + beneficiary.name + '全額負擔' : splitWith.length > 1 ? '・' + splitWith.length + ' 人分攤' : '';
+  entry.querySelector('[data-expense-summary-payer]').textContent = payer ? payer.name + '付款' + allocation : field('split') ? field('split') + ' 人（舊制）' : '';
+  const hasExpense = ['item', 'price', 'note'].some(name => field(name).trim());
+  const needsParties = draft.mode === 'shared' || draft.mode === 'others';
+  entry.querySelector('[data-expense-mode]').setCustomValidity(hasExpense && needsParties && !draft.parties.length ? '請至少選擇一位分攤人。' : '');
+  entry.querySelector('[data-expense-beneficiary]').required = hasExpense && draft.mode === 'individual';
 }
 
 function bindExpenseRolesEditor() {
@@ -795,9 +847,12 @@ function bindExpenseRolesEditor() {
   const status = editor.querySelector('[role="status"]');
   const duplicate = (name, except) => expenseRoleList(activeExpenseRoles).some(role => role.id !== except && role.name.toLowerCase() === name.toLowerCase());
   const entries = () => [...modalContent.querySelectorAll('.expense-entry')];
-  const refresh = () => entries().forEach(entry => renderExpenseRoleFields(entry, expenseRoleSelection(entry)));
+  const refresh = () => entries().forEach(entry => renderExpenseRoleFields(entry, readExpenseRoleDraft(entry)));
   function render() {
-    list.innerHTML = activeExpenseRoles.map(role => `<div class="expense-role-row" data-id="${escapeHtml(role.id)}"><label class="expense-field"><span>名稱</span><input maxlength="40" value="${escapeHtml(role.name)}"></label><button type="button" class="button button-ghost" aria-label="移除角色 ${escapeHtml(role.name)}" data-remove-role>移除</button></div>`).join('');
+    list.innerHTML = activeExpenseRoles.map(role => `<div class="expense-role-chip" data-id="${escapeHtml(role.id)}">
+      <button type="button" aria-label="移除角色 ${escapeHtml(role.name)}" data-remove-role>×</button>
+      <input maxlength="40" aria-label="編輯角色名稱" value="${escapeHtml(role.name)}">
+    </div>`).join('');
     for (const row of list.children) {
       const role = activeExpenseRoles.find(item => item.id === row.dataset.id);
       const field = row.querySelector('input');
@@ -812,8 +867,11 @@ function bindExpenseRolesEditor() {
         refresh();
       });
       remove.addEventListener('click', () => {
-        if (entries().some(entry => { const selection = expenseRoleSelection(entry); return selection.paidBy === role.id || selection.splitWith.includes(role.id); })) {
-          status.textContent = '這個角色仍用於支出，請先調整該筆的付款人或分攤人。';
+        if (entries().some(entry => {
+          const { paidBy, splitWith } = expenseRoleSelection(readExpenseRoleDraft(entry));
+          return paidBy === role.id || splitWith.includes(role.id);
+        })) {
+          status.textContent = '這個角色仍用於支出，請先調整該筆的付款人或負擔人。';
           return;
         }
         activeExpenseRoles = activeExpenseRoles.filter(item => item.id !== role.id);
@@ -923,7 +981,7 @@ function openTripEditor(id = '', forcedCountry = '', initialTab = 'overview') {
   const domestic = trip.travelScope === 'domestic'; const routeOptions = domestic ? country.cities : data.settings.originAirports; const destinationOptions = domestic ? country.cities : country.airports;
   const body = `<form id="trip-form"><div class="editor-tabs" role="tablist"><button type="button" data-editor-tab="overview">基本資料</button><button type="button" data-editor-tab="expenses">旅行支出</button><button type="button" data-editor-tab="itinerary">每日行程</button><button type="button" data-editor-tab="checklist">準備清單</button></div><p id="record-completion-notice" class="completion-notice">待完成記錄：可先儲存，之後再補齊出發地、目的地與旅行日期。</p>
   <section class="editor-panel" data-panel="overview"><div class="form-grid">${formField('title', '旅程名稱', trip.title, 'text', 'required placeholder="例如：台南美食小旅行"')}<label>國家／地區<input name="country" list="country-list" value="${escapeHtml(trip.country)}" required placeholder="輸入或選擇國家">${datalist('country-list', countries)}</label><label class="full">旅遊類型<select name="travelScope"><option value="international" ${domestic ? '' : 'selected'}>國外旅遊</option><option value="domestic" ${domestic ? 'selected' : ''}>國內旅遊</option></select></label><div class="form-pair full route-fields"><label><span class="origin-label">${domestic ? '出發地' : '出發機場'}</span><input name="origin" list="origin-list" value="${escapeHtml(trip.origin)}" placeholder="${domestic ? '輸入城市、車站或地點' : '機場代碼或名稱'}">${datalist('origin-list', routeOptions)}</label><label><span class="destination-label">${domestic ? '旅遊目的地' : '目的地機場'}</span><input name="destination" list="destination-list" value="${escapeHtml(trip.destination)}" placeholder="${domestic ? '輸入城市、車站或地點' : '依國家搜尋機場'}">${datalist('destination-list', destinationOptions)}</label></div>${formField('start', '開始日期與時間', trip.start, 'datetime-local')}${formField('end', '結束日期與時間', trip.end, 'datetime-local')}<div class="international-flight-fields full" ${domestic ? 'hidden' : ''}><div class="form-pair"><label>出國航空公司<input name="airline" list="airline-list" value="${escapeHtml(trip.airline)}" placeholder="搜尋航空公司">${datalist('airline-list', airlines)}</label>${formField('flight', '出國航班編號', trip.flight)}</div><label class="inline-check"><input name="sameReturnAirline" type="checkbox" ${trip.sameReturnAirline ? 'checked' : ''}><span>回國航班同出國航空公司</span></label><div class="form-pair return-flight-pair"><label class="return-airline-field" ${trip.sameReturnAirline ? 'hidden' : ''}>回國航空公司<input name="returnAirline" list="airline-list" value="${escapeHtml(trip.returnAirline)}" placeholder="輸入或搜尋航空公司"></label>${formField('returnFlight', '回國航班編號', trip.returnFlight)}</div></div><div class="form-pair full domestic-transport-fields" ${domestic ? '' : 'hidden'}><label>主要交通方式<select name="domesticTransport"><option value="">請選擇</option>${DOMESTIC_TRANSPORTS.map(item => `<option ${item === trip.domesticTransport ? 'selected' : ''}>${item}</option>`).join('')}</select></label>${formField('transportDetail', '班次／車次（選填）', trip.transportDetail, 'text', 'placeholder="例如：高鐵 813、台鐵 112 次"')}</div><div class="form-pair people-pair full">${formField('people', '人數', trip.people, 'number', 'min="1"')}${formField('companions', '同行旅伴', trip.companions, 'text', 'placeholder="以頓號分隔"')}</div><div class="form-pair budget-pair full"><label>預算幣別<input name="budgetCurrency" list="currency-list" value="${escapeHtml(trip.budgetCurrency)}" placeholder="例如 TWD、JPY">${datalist('currency-list', ['TWD', 'JPY', 'KRW', 'USD', 'MYR', 'THB', 'HKD', 'CNY', 'SGD', 'EUR', 'GBP', 'AUD'])}</label>${formField('budget', '預算金額', trip.budget, 'number', 'min="0"')}</div>${formField('status', '狀態', trip.status, 'text', 'placeholder="例如：規劃中、已確認"')}<div class="full cover-uploader"><span class="field-label">旅程封面圖片</span><input name="coverImage" type="hidden" value="${escapeHtml(trip.coverImage)}"><div class="cover-upload-row"><div class="cover-preview" style="--preview:${escapeHtml(cssImageUrl(tripImage(trip)))};--fallback:${normalizeHex(country.color, DEFAULT_THEME.accent)}" role="img" aria-label="旅程封面預覽"></div><div><label class="button button-soft upload-button">上載圖片<input id="cover-upload" type="file" accept="image/jpeg,image/png,image/webp" hidden></label><button class="button button-ghost" type="button" data-remove-cover>使用國家圖片</button><p class="helper">圖片會壓縮後保存在這個瀏覽器，建議小於 10MB。</p></div></div></div><div class="full"><span class="field-label">城市（可複選）</span><div class="city-add"><input id="custom-city-input" type="text" placeholder="輸入城市後按 Enter"><button class="button button-soft" type="button" data-add-city>＋ 新增城市</button></div><div class="city-chips" id="city-chips"></div></div></div></section>
-  <section class="editor-panel" data-panel="expenses" hidden><div class="panel-intro"><div><h3>旅行支出</h3><p>先設定角色，再逐筆選付款人與分攤人。</p></div></div><section id="expense-roles-editor"><h4>支出角色</h4><p class="helper">「自己」已可使用。可在下方加入旅伴。</p><div class="expense-role-edit-list"></div><div class="expense-role-row"><label class="expense-field"><span>角色名稱</span><input data-new-expense-role maxlength="40" placeholder="例如：旅伴小林"></label><button class="button button-soft" type="button" data-add-expense-role>＋ 新增角色</button></div><p class="helper" role="status"></p></section><div id="expense-day-entries"></div></section>
+  <section class="editor-panel" data-panel="expenses" hidden><div class="panel-intro"><div><h3>旅行支出</h3><p>每筆可分別設定付款人與費用由誰負擔。</p></div></div><section id="expense-roles-editor"><h4>支出角色</h4><div class="expense-role-edit-list"></div><div class="expense-role-add"><input data-new-expense-role aria-label="新增角色名稱" maxlength="40" placeholder="輸入旅伴名稱"><button class="button button-soft" type="button" data-add-expense-role>＋ 新增角色</button></div><p class="helper" role="status"></p></section><div id="expense-day-entries"></div></section>
   <section class="editor-panel" data-panel="itinerary" hidden><div class="panel-intro"><div><h3>每日行程</h3><p>旅行日期會依開始與結束日期自動建立，點擊日期即可展開填寫。</p></div></div><div id="day-entries"></div></section>
   <section class="editor-panel" data-panel="checklist" hidden><div class="panel-intro"><div><h3>旅程準備清單</h3><p>勾選已完成項目，也可以為這趟旅程新增專屬物品。</p></div></div><div id="checklist-entries"></div></section></form>`;
   const footer = `<div class="modal-foot">${existing ? '<button class="button button-danger" type="button" data-delete>刪除旅程</button>' : ''}<div class="modal-foot-right"><button class="button button-ghost" type="button" data-cancel>取消</button><button class="button button-primary" type="submit" form="trip-form">儲存旅程</button></div></div>`;
@@ -980,11 +1038,15 @@ function gatherPlanDays() {
   })).filter(day => day.items.length);
 }
 function gatherExpenses() {
-  return [...modalContent.querySelectorAll('.expense-entry')].map(row => ({
-    date: row.closest('.expense-day-editor')?.dataset.expenseDate || '',
-    ...Object.fromEntries([...row.querySelectorAll('[data-field]')].map(input => [input.dataset.field, input.value.trim()])),
-    ...expenseRoleSelection(row),
-  })).filter(row => row.item || row.price || row.note);
+  return [...modalContent.querySelectorAll('.expense-entry')].map(row => {
+    const roleDraft = readExpenseRoleDraft(row);
+    return {
+      date: row.closest('.expense-day-editor')?.dataset.expenseDate || '',
+      ...Object.fromEntries([...row.querySelectorAll('[data-field]')].map(input => [input.dataset.field, input.value.trim()])),
+      ...expenseRoleSelection(roleDraft),
+      roleDraft,
+    };
+  }).filter(row => row.item || row.price || row.note);
 }
 function gatherChecklist() { return [...modalContent.querySelectorAll('.check-group-editor')].map(group => ({ category: group.querySelector('.check-category').value.trim() || '其他', items: [...group.querySelectorAll('.check-edit')].map(row => ({ checked: row.querySelector('[type="checkbox"]').checked, name: row.querySelector('[type="text"]').value.trim() })).filter(item => item.name) })).filter(group => group.items.length); }
 

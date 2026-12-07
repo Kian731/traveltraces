@@ -296,6 +296,8 @@ input::placeholder, textarea::placeholder { color: #adb1ae; }
 .expense-field { display: grid; grid-template-columns: 76px minmax(0, 1fr); align-items: center; min-width: 0; gap: 8px; }
 .expense-field > span { color: var(--muted); font-size: 13px; font-weight: 600; }
 .expense-field > input:not([type="hidden"]), .expense-field > select { width: 100%; min-width: 0; min-height: 44px; font-size: 16px; }
+.expense-amount-fields { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr); gap: 10px; }
+.expense-amount-fields .expense-field + .expense-field { grid-template-columns: auto minmax(0, 1fr); }
 .expense-entry-actions { display: flex; justify-content: flex-end; }
 .expense-category-rail { display: flex; gap: 6px; min-width: 0; overflow-x: auto; overscroll-behavior-inline: contain; padding: 3px 1px 6px; scrollbar-width: thin; }
 .expense-category-chip { flex: 0 0 auto; max-width: 160px; min-height: 36px; padding: 5px 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 1px solid var(--chip-color); border-radius: 9px; color: var(--chip-color); background: var(--surface); cursor: pointer; }
@@ -306,22 +308,32 @@ input::placeholder, textarea::placeholder { color: #adb1ae; }
 .expense-edit-fields .helper { margin: 4px 0 0; }
 #expense-roles-editor { display: grid; gap: 8px; margin: 0 0 15px; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); }
 #expense-roles-editor h4, #expense-roles-editor p { margin: 0; }
-.expense-role-edit-list { display: grid; gap: 6px; }
-.expense-role-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; align-items: center; }
-.expense-role-row .button { padding-inline: 8px; white-space: nowrap; }
+#expense-roles-editor p:empty, .expense-role-edit-list:empty { display: none; }
+.expense-role-edit-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.expense-role-chip { display: inline-flex; align-items: center; min-width: 0; max-width: 100%; padding-right: 7px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-soft); }
+.expense-role-chip button { flex-shrink: 0; width: 44px; height: 44px; padding: 0; border: 0; border-radius: inherit; background: transparent; color: var(--danger); font-size: 21px; cursor: pointer; }
+.expense-role-chip input { width: 8rem; max-width: min(12rem, 55vw); min-width: 3ch; field-sizing: content; padding: 6px; border-color: transparent; background: transparent; font-size: 16px; }
+.expense-role-add { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.expense-role-add input { width: min(100%, 13rem); font-size: 16px; }
+.expense-role-add .button { padding-inline: 10px; white-space: nowrap; }
 .expense-ledger { display: grid; gap: 9px; margin-bottom: 22px; padding: 18px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); }
 .expense-ledger > * { margin: 0; }
 .expense-transfers, .expense-role-totals { display: grid; gap: 7px; list-style: none; padding: 0; }
 .expense-transfers li, .expense-role-total { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 8px; background: var(--surface-soft); overflow-wrap: anywhere; }
 .expense-transfers li > strong { flex-shrink: 0; color: var(--accent); }
-.expense-role-total dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: min(100%, 470px); margin: 0; }
+.expense-role-total dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; width: min(100%, 350px); margin: 0; }
 .expense-role-total dt { color: var(--muted); font-size: 11px; }
 .expense-role-total dd { margin: 0; font-size: 13px; font-weight: 600; }
 .expense-split-view { min-width: 0; overflow-wrap: anywhere; }
 @media (max-width: 470px) {
   .expense-edit-fields, #expense-roles-editor { padding: 10px; }
   .expense-field { grid-template-columns: 64px minmax(0, 1fr); gap: 6px; }
-  .expense-role-total { display: grid; }
+  .expense-amount-fields .expense-field { grid-template-columns: auto minmax(0, 1fr); }
+  .expense-amount-fields input { padding-inline: 8px; }
+  .expense-role-totals { gap: 10px; }
+  .expense-role-total { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 12px; }
+  .expense-role-total dl { width: 100%; padding-top: 8px; border-top: 1px solid var(--line); }
+  .expense-role-total dd { font-size: 14px; }
   .expense-entry-summary > span:nth-child(2) { max-width: 90px; }
 }
 .smart-select { position: relative; }
@@ -349,6 +361,7 @@ input::placeholder, textarea::placeholder { color: #adb1ae; }
 .expense-budget strong { overflow-wrap: anywhere; }
 .expense-budget small { color: var(--accent); }
 .expense-budget small.over { color: var(--danger); }
+.expense-budget .expense-budget-note { color: var(--muted); }
 .expense-date-group { margin-top: 18px; }
 .expense-date-group > h3 { margin: 0 0 8px; font-size: 17px; }
 .expense-category-badge { display: block; width: max-content; margin-bottom: 4px; padding: 3px 7px; border-radius: 999px; background: var(--surface-soft); color: var(--accent); font-size: 10px; }
